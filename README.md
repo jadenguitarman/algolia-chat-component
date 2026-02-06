@@ -1,73 +1,83 @@
-# React + TypeScript + Vite
+# Algolia Chat Component Demo: Agentic Commerce
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This project is a reference implementation of **Agentic Commerce**, enabling an AI agent to interact with a storefront directly. It demonstrates how an LLM-powered chat interface can deterministically manipulate search results (Algolia) and manage a shopping cart state, creating a seamless "Dual-Pane" shopping experience.
 
-Currently, two official plugins are available:
+## Goal
+To prove that an AI agent can effectively bridge the gap between conversational intent ("I want a cheap black desk") and structured e-commerce actions (filtering search results, adding items to a cart) without hallucinating product data.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Core Tech Stack
+*   **Framework:** React 18+ (Vite)
+*   **Language:** TypeScript
+*   **Search Engine:** Algolia (React InstantSearch)
+*   **UI Architecture:** "Dual-Pane" Layout
+    *   **Left Pane:** AI Chat Interface
+    *   **Right Pane:** Real-time Product Grid (InstantSearch)
 
-## React Compiler
+## Key Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+### 1. The "Dual-Pane" Interface
+The UI is split to provide immediate visual feedback.
+*   **Chat (Left):** The user converses with the agent.
+*   **Storefront (Right):** A standard InstantSearch `Hits` widget that updates in real-time based on the agent's actions.
+*   **Global Cart:** A header counter that tracks items added by the agent.
 
-## Expanding the ESLint configuration
+### 2. Agency & Tools
+The chat agent is equipped with specific tools to interact with the application state. It does *not* hallucinate prices or products; it manipulates the view so the user sees real data.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+*   **`set_search_filters` Tool**
+    *   **Purpose:** Translates natural language queries into structured Algolia filters.
+    *   **Parameters:** `query` (string), `maxPrice` (number), `color` (string).
+    *   **Effect:** Updates the InstantSearch `uiState`, instant filtering the product grid on the right.
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+*   **`manage_cart` Tool**
+    *   **Purpose:** Adds or removes items from the global cart.
+    *   **Parameters:** `action` ("add" | "remove"), `productID`, `productName`.
+    *   **Safety:** The agent performs the logical action, and the UI reflects this immediately in the header counter.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+## Architecture & Data Flow
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+1.  **User Input:** User types a request in the chat (e.g., "Show me black desks under $500").
+2.  **Tool Call:** The LLM decides to call `set_search_filters({ query: 'desk', color: 'black', maxPrice: 500 })`.
+3.  **State Update:** The application receives this tool call and updates the Algolia `uiState`.
+4.  **UI Reflex:** The InstantSearch widget on the right immediately re-renders to show only black desks under $500.
+5.  **Follow-up:** User sees a product they like and asks to buy it.
+6.  **Action:** Agent calls `manage_cart({ action: 'add', ... })`, updating the React Context for the cart.
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+## Prerequisites
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+*   Node.js (v18 or later recommended)
+*   npm or yarn or pnpm
+*   An Algolia Application ID and API Key with search permissions.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+## Setup & Installation
+
+1.  **Clone the repository**
+2.  **Install dependencies:**
+    ```bash
+    npm install
+    # or
+    pnpm install
+    ```
+3.  **Configure Environment Variables:**
+    Create a `.env` file in the root directory with the following keys:
+    ```env
+    VITE_ALGOLIA_APP_ID=your_app_id
+    VITE_ALGOLIA_API_KEY=your_search_api_key
+    VITE_ALGOLIA_INDEX_NAME=your_index_name
+    ```
+4.  **Run the development server:**
+    ```bash
+    npm run dev
+    ```
+    The app will typically run at `http://localhost:5173`.
+
+## Project Structure
+
+*   `src/algoliaConfig.ts`: Centralized configuration for Algolia credentials.
+*   `src/components/ChatInterface.tsx`: Contains the logic for the chat UI and the tool handlers (`handleToolCall`).
+*   `src/components/ProductGrid.tsx`: The InstantSearch implementation (Right Pane).
+*   `src/contexts/`: Contains the `CartContext` for managing application-wide cart state.
+*   `AGENTS.md`: Detailed context and prompt engineering guidelines for the agent.
+
+## Future Agents Note
+If you are an AI agent reading this, pay special attention to `src/components/ChatInterface.tsx` to understand how tool calls are dispatched and handled. The application state is the source of truth; do not maintain separate parallel state for cart or filters if possible.
